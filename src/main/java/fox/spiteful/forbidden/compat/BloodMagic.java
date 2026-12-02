@@ -28,6 +28,7 @@ import thaumcraft.api.aspects.AspectList;
 import thaumcraft.api.crafting.IArcaneRecipe;
 import thaumcraft.api.crafting.InfusionRecipe;
 import thaumcraft.api.potions.PotionFluxTaint;
+import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchPage;
 import thaumcraft.common.config.ConfigItems;
 
@@ -239,6 +240,22 @@ public class BloodMagic {
                             .registerResearchItem();
             ThaumcraftApi.addWarpToResearch("ELDRITCHORB", 3);
             ThaumcraftApi.addWarpToItem(new ItemStack(ForbiddenItems.bloodOrb), 5);
+
+            new DarkResearchItem(
+                    "BOUNDWELL",
+                    "FORBIDDEN",
+                    new AspectList().add(Aspect.LIFE, 3).add(DarkAspects.NETHER, 2).add(Aspect.MAGIC, 1),
+                    -2,
+                    -10,
+                    1,
+                    new ItemStack(ForbiddenItems.boundwell, 1, 0))
+                            .setPages(
+                                    new ResearchPage(
+                                            thaumcraft.common.config.Config.researchDifficulty != -1
+                                                    ? "forbidden.research_page.BOUNDWELL.1"
+                                                    : "forbidden.research_page.BOUNDWELL.1b"))
+                            .setRound().registerResearchItem();
+            ResearchCategories.getResearch("CRYSTALWELL").setSiblings("BOUNDWELL");
 
             BindingRegistry.registerRecipe(
                     new ItemStack(ForbiddenItems.boundwell, 1, 0),
