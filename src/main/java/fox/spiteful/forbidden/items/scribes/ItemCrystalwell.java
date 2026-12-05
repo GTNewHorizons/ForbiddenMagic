@@ -94,8 +94,8 @@ public class ItemCrystalwell extends ItemInkwell implements IScribeTools {
                     (EntityPlayerMP) player);
             ResearchManager.scheduleSave(player);
             stack.setItemDamage(stack.getItemDamage() + 1);
-            if (stack.getItemDamage() >= stack.getMaxDamage())
-                ((EntityPlayer) entity).inventory.setInventorySlotContents(slot, null);
+            if (stack.getItemDamage() >= stack.getMaxDamage()) ((EntityPlayer) entity).inventory
+                    .setInventorySlotContents(slot, new ItemStack(ConfigItems.itemInkwell, 1, 100));
         }
     }
 
