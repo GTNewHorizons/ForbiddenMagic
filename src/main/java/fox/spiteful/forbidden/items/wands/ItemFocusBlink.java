@@ -13,6 +13,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -20,6 +21,7 @@ import fox.spiteful.forbidden.Config;
 import fox.spiteful.forbidden.DarkAspects;
 import fox.spiteful.forbidden.Forbidden;
 import fox.spiteful.forbidden.items.ForbiddenItems;
+import fox.spiteful.forbidden.network.PacketBlink;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.aspects.AspectList;
 import thaumcraft.api.wands.FocusUpgradeType;
@@ -52,9 +54,30 @@ public class ItemFocusBlink extends ItemFocusBasic {
         setCreativeTab(Forbidden.tab);
     }
 
+    /** Only the server blinks, by the client's rotation: its own is a tick old */
     @Override
     public ItemStack onFocusRightClick(ItemStack itemstack, World world, EntityPlayer player,
             MovingObjectPosition wut) {
+        if (world.isRemote && hasVis(itemstack, player)) {
+            Forbidden.network.sendToServer(new PacketBlink(player.rotationYaw, player.rotationPitch));
+            player.swingItem();
+        }
+        return itemstack;
+    }
+
+    private boolean hasVis(ItemStack itemstack, EntityPlayer player) {
+        return itemstack.getItem() instanceof ItemWandCasting wand
+                && wand.consumeAllVis(itemstack, player, getVisCost(itemstack), false, false);
+    }
+
+    /** Send particle from server to clients */
+    private static void spawnParticle(World world, String name, double x, double y, double z, double vx, double vy,
+            double vz) {
+        ((WorldServer) world).func_147487_a(name, x, y, z, 0, vx, vy, vz, 1);
+    }
+
+    /** Server side, called by {@link PacketBlink} once it has set the player's rotation */
+    public void blink(ItemStack itemstack, World world, EntityPlayer player) {
         MovingObjectPosition mop = BlockUtils.getTargetBlock(
                 world,
                 (player.prevPosX + (player.posX - player.prevPosX)),
@@ -66,7 +89,7 @@ public class ItemFocusBlink extends ItemFocusBasic {
                 128.0);
         if (mop != null && mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && mop.sideHit != -1) {
             ItemWandCasting wand = (ItemWandCasting) itemstack.getItem();
-            if (wand.consumeAllVis(itemstack, player, getVisCost(itemstack), false, false)) {
+            if (hasVis(itemstack, player)) {
                 double ex = mop.hitVec.xCoord;
                 double wy = mop.hitVec.yCoord;
                 double zee = mop.hitVec.zCoord;
@@ -97,7 +120,8 @@ public class ItemFocusBlink extends ItemFocusBasic {
                         (int) player.posZ,
                         0);
                 for (int k = 0; k < 8; ++k) {
-                    world.spawnParticle(
+                    spawnParticle(
+                            world,
                             "smoke",
                             player.posX + (world.rand.nextDouble() - 0.5D) * (double) player.width,
                             player.posY + world.rand.nextDouble() * (double) player.height - 0.25D,
@@ -120,7 +144,8 @@ public class ItemFocusBlink extends ItemFocusBasic {
                     for (EntityLivingBase entity : entities) {
                         if (entity == player) continue;
                         for (int k = 0; k < 8; ++k) {
-                            world.spawnParticle(
+                            spawnParticle(
+                                    world,
                                     "flame",
                                     entity.posX + (world.rand.nextDouble() - 0.5D) * (double) entity.width,
                                     entity.posY + world.rand.nextDouble() * (double) entity.height - 0.25D,
@@ -148,7 +173,8 @@ public class ItemFocusBlink extends ItemFocusBasic {
                     for (EntityLivingBase entity : entities) {
                         if (!(entity instanceof IMob)) continue;
                         for (int k = 0; k < 8; ++k) {
-                            world.spawnParticle(
+                            spawnParticle(
+                                    world,
                                     "smoke",
                                     entity.posX + (world.rand.nextDouble() - 0.5D) * (double) entity.width,
                                     entity.posY + world.rand.nextDouble() * (double) entity.height - 0.25D,
@@ -169,7 +195,8 @@ public class ItemFocusBlink extends ItemFocusBasic {
                         (int) player.posZ,
                         0);
                 for (int k = 0; k < 8; ++k) {
-                    world.spawnParticle(
+                    spawnParticle(
+                            world,
                             "flame",
                             player.posX + (world.rand.nextDouble() - 0.5D) * (double) player.width,
                             player.posY + world.rand.nextDouble() * (double) player.height - 0.25D,
@@ -182,7 +209,6 @@ public class ItemFocusBlink extends ItemFocusBasic {
                 player.swingItem();
             }
         }
-        return itemstack;
     }
 
     @SideOnly(Side.CLIENT)
