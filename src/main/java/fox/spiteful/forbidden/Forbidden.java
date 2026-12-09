@@ -13,11 +13,15 @@ import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.network.NetworkRegistry;
+import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.common.registry.VillagerRegistry;
+import cpw.mods.fml.relauncher.Side;
 import fox.spiteful.forbidden.blocks.ForbiddenBlocks;
 import fox.spiteful.forbidden.compat.Compat;
 import fox.spiteful.forbidden.enchantments.DarkEnchantments;
 import fox.spiteful.forbidden.items.ForbiddenItems;
+import fox.spiteful.forbidden.network.PacketBlink;
 import fox.spiteful.forbidden.potions.DarkPotions;
 import thaumcraft.api.wands.WandTriggerRegistry;
 
@@ -47,10 +51,13 @@ public class Forbidden {
 
     public static WandOverlord wandLord;
     public static FMEventHandler events;
+    public static SimpleNetworkWrapper network;
 
     @EventHandler
     public void prelude(FMLPreInitializationEvent event) {
         instance = this;
+        network = NetworkRegistry.INSTANCE.newSimpleChannel("ForbiddenMagic");
+        network.registerMessage(PacketBlink.Handler.class, PacketBlink.class, 0, Side.SERVER);
         Config.configurate(event.getSuggestedConfigurationFile());
         if (Config.wrathCage) crysTab = new CreativeTabs("mobcrystal") {
 
