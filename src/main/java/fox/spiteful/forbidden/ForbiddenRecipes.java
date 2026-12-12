@@ -291,7 +291,9 @@ public class ForbiddenRecipes {
                         new Object[] { "#", Character.valueOf('#'),
                                 new ItemStack(ForbiddenBlocks.blackFlower, 1, 0) }));
 
-        if (thaumcraft.common.config.Config.researchDifficulty == -1) ForbiddenResearch.recipes.put(
+        // On "easy" research difficulty, the crystal scribing tools slowly grant RP while in the inventory, granting
+        // much more value per craft. The recipe is intentionally more difficult in that mode to compensate.
+        if (thaumcraft.common.config.Config.researchDifficulty != -1) ForbiddenResearch.recipes.put(
                 "Crystalwell",
                 ThaumcraftApi.addShapelessArcaneCraftingRecipe(
                         "CRYSTALWELL",
