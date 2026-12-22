@@ -303,8 +303,12 @@ public class FMEventHandler {
                 }
 
                 if (Config.spawnerMobs.containsKey(name)
-                        || (Config.wrathCrazy && !(event.entityLiving instanceof IBossDisplayData)))
-                    imprintCrystal((EntityPlayer) (event.source.getEntity()), name);
+                        || (Config.wrathCrazy && !(event.entityLiving instanceof IBossDisplayData))) {
+                    int skeletonType = "Skeleton".equals(name) && event.entityLiving instanceof EntitySkeleton
+                            ? ((EntitySkeleton) event.entityLiving).getSkeletonType()
+                            : -1;
+                    imprintCrystal((EntityPlayer) (event.source.getEntity()), name, skeletonType);
+                }
             }
 
             if (EnchantmentHelper.getEnchantmentLevel(DarkEnchantments.educational.effectId, equip) > 0
@@ -332,12 +336,19 @@ public class FMEventHandler {
     }
 
     public void imprintCrystal(EntityPlayer player, String mob) {
+        imprintCrystal(player, mob, -1);
+    }
+
+    private void imprintCrystal(EntityPlayer player, String mob, int skeletonType) {
         for (int x = 0; x < player.inventory.getSizeInventory(); ++x) {
             ItemStack item = player.inventory.getStackInSlot(x);
             if (item != null && item.getItem() == ForbiddenItems.mobCrystal
                     && (!item.hasTagCompound() || !item.getTagCompound().hasKey("mob"))) {
                 if (!item.hasTagCompound()) item.setTagCompound(new NBTTagCompound());
                 item.stackTagCompound.setString("mob", mob);
+                if (skeletonType == 0 || skeletonType == 1) {
+                    item.stackTagCompound.setByte("SkeletonType", (byte) skeletonType);
+                }
                 return;
             }
         }
