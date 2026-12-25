@@ -23,7 +23,6 @@ import net.minecraft.entity.monster.EntitySilverfish;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.monster.IMob;
-import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -40,7 +39,6 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
@@ -544,26 +542,6 @@ public class FMEventHandler {
                     collar.addVis(amulet, primals[randy.nextInt(6)], 1, true);
                 }
             }
-        }
-    }
-
-    @SubscribeEvent
-    public void onBabySpawn(EntityJoinWorldEvent event) {
-        // FIXME: Make this triggered from EntityAgeable#interact, rather than on every load.
-
-        if (!Config.noLust && !event.world.isRemote
-                && event.world.provider.dimensionId == -1
-                && event.entity instanceof EntityAnimal baby
-                && baby.getGrowingAge() <= -24000
-                && randy.nextInt(3) == 1) {
-            EntityItem ent = new EntityItem(
-                    event.world,
-                    baby.posX,
-                    baby.posY,
-                    baby.posZ,
-                    new ItemStack(ForbiddenItems.deadlyShards, 1, 4));
-            ent.delayBeforeCanPickup = 10;
-            event.world.spawnEntityInWorld(ent);
         }
     }
 
