@@ -23,7 +23,6 @@ import net.minecraft.entity.monster.EntitySilverfish;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.monster.IMob;
-import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -40,7 +39,6 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
@@ -78,8 +76,6 @@ import thaumcraft.common.items.wands.ItemWandCasting;
 import thaumcraft.common.lib.utils.Utils;
 
 public class FMEventHandler {
-
-    private static final String LUST_CHECKED_TAG = "ForbiddenMagicLustChecked";
 
     Random randy = new Random();
     final Aspect[] primals = { Aspect.ENTROPY, Aspect.ORDER, Aspect.FIRE, Aspect.WATER, Aspect.EARTH, Aspect.AIR };
@@ -546,28 +542,6 @@ public class FMEventHandler {
                     collar.addVis(amulet, primals[randy.nextInt(6)], 1, true);
                 }
             }
-        }
-    }
-
-    @SubscribeEvent
-    public void onBabySpawn(EntityJoinWorldEvent event) {
-        // Only newborn animals are checked for a Lust Shard.
-        if (event.world.isRemote || !(event.entity instanceof EntityAnimal baby)
-                || baby.getGrowingAge() > -24000
-                || baby.getEntityData().getBoolean(LUST_CHECKED_TAG)) {
-            return;
-        }
-        baby.getEntityData().setBoolean(LUST_CHECKED_TAG, true);
-
-        if (!Config.noLust && !baby.addedToChunk && event.world.provider.dimensionId == -1 && randy.nextInt(3) == 1) {
-            EntityItem ent = new EntityItem(
-                    event.world,
-                    baby.posX,
-                    baby.posY,
-                    baby.posZ,
-                    new ItemStack(ForbiddenItems.deadlyShards, 1, 4));
-            ent.delayBeforeCanPickup = 10;
-            event.world.spawnEntityInWorld(ent);
         }
     }
 
