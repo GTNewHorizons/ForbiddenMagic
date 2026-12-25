@@ -79,6 +79,8 @@ import thaumcraft.common.lib.utils.Utils;
 
 public class FMEventHandler {
 
+    private static final String LUST_CHECKED_TAG = "ForbiddenMagicLustChecked";
+
     Random randy = new Random();
     final Aspect[] primals = { Aspect.ENTROPY, Aspect.ORDER, Aspect.FIRE, Aspect.WATER, Aspect.EARTH, Aspect.AIR };
     HashMap<String, Integer> lastLP = new HashMap<String, Integer>();
@@ -549,13 +551,15 @@ public class FMEventHandler {
 
     @SubscribeEvent
     public void onBabySpawn(EntityJoinWorldEvent event) {
-        // FIXME: Make this triggered from EntityAgeable#interact, rather than on every load.
+        // Only newborn animals are checked for a Lust Shard.
+        if (event.world.isRemote || !(event.entity instanceof EntityAnimal baby)
+                || baby.getGrowingAge() > -24000
+                || baby.getEntityData().getBoolean(LUST_CHECKED_TAG)) {
+            return;
+        }
+        baby.getEntityData().setBoolean(LUST_CHECKED_TAG, true);
 
-        if (!Config.noLust && !event.world.isRemote
-                && event.world.provider.dimensionId == -1
-                && event.entity instanceof EntityAnimal baby
-                && baby.getGrowingAge() <= -24000
-                && randy.nextInt(3) == 1) {
+        if (!Config.noLust && !baby.addedToChunk && event.world.provider.dimensionId == -1 && randy.nextInt(3) == 1) {
             EntityItem ent = new EntityItem(
                     event.world,
                     baby.posX,
