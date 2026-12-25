@@ -10,7 +10,8 @@ import fox.spiteful.forbidden.Config;
 public enum Mixins implements IMixins {
 
     CONSUMPTION_CINCTURE(new MixinBuilder().setPhase(Phase.EARLY)
-            .addCommonMixins("MixinEntityPlayer_ConsumptionCincture").setApplyIf(() -> Config.consumptionCincture));
+            .addCommonMixins("MixinEntityPlayer_ConsumptionCincture").setApplyIf(() -> Config.consumptionCincture)),
+    LUST_SHARD_BREEDING(new MixinBuilder().setPhase(Phase.EARLY).addCommonMixins("MixinEntityAIMate_LustShard"));
 
     private final MixinBuilder builder;
 
