@@ -5,7 +5,11 @@ import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
@@ -27,6 +31,8 @@ public class WrathSpawnerLogic {
     public int spawnDelay = 20;
 
     private String mobID = "Pig";
+    // -1 preserves the original dimension-dependent behavior of legacy crystals.
+    private int skeletonType = -1;
     Aspect aspect = Aspect.GREED;
     private boolean slothful = false;
     private int fuel = 0;
@@ -65,8 +71,25 @@ public class WrathSpawnerLogic {
 
     public void setMobID(String par1Str) {
         this.mobID = par1Str;
+        this.skeletonType = -1;
+        this.renderEntity = null;
         if (Config.spawnerMobs.containsKey(mobID)) aspect = Config.spawnerMobs.get(mobID);
         else aspect = Aspect.GREED;
+    }
+
+    public int getSkeletonType() {
+        return skeletonType;
+    }
+
+    public void setSkeletonType(int type) {
+        skeletonType = "Skeleton".equals(mobID) && (type == 0 || type == 1) ? type : -1;
+        renderEntity = null;
+    }
+
+    private void applySkeletonType(Entity entity) {
+        if (skeletonType >= 0 && entity instanceof EntitySkeleton) {
+            ((EntitySkeleton) entity).setSkeletonType(skeletonType);
+        }
     }
 
     public void mobIsSet(boolean inp) {
@@ -163,6 +186,9 @@ public class WrathSpawnerLogic {
                     return;
                 }
 
+                // Use the imprinted variant's dimensions for collision checks.
+                applySkeletonType(entity);
+
                 // int j = this.getSpawnerWorld().getEntitiesWithinAABB(entity.getClass(),
                 // AxisAlignedBB.getAABBPool().getAABB((double) this.getSpawnerX(), (double) this.getSpawnerY(),
                 // (double) this.getSpawnerZ(), (double) (this.getSpawnerX() + 1), (double) (this.getSpawnerY() + 1),
@@ -240,9 +266,10 @@ public class WrathSpawnerLogic {
     }
 
     public void readFromNBT(NBTTagCompound par1NBTTagCompound) {
-        mobID = par1NBTTagCompound.getString("EntityId");
-        if (Config.spawnerMobs.containsKey(mobID)) aspect = Config.spawnerMobs.get(mobID);
-        else aspect = Aspect.GREED;
+        setMobID(par1NBTTagCompound.getString("EntityId"));
+        setSkeletonType(par1NBTTagCompound.hasKey("SkeletonType", 99)
+                ? par1NBTTagCompound.getInteger("SkeletonType")
+                : -1);
         mobSet = par1NBTTagCompound.getBoolean("MobSet");
         slothful = par1NBTTagCompound.getBoolean("Slothful");
         this.fuel = par1NBTTagCompound.getShort("Fuel");
@@ -270,6 +297,11 @@ public class WrathSpawnerLogic {
 
     public void writeToNBT(NBTTagCompound par1NBTTagCompound) {
         par1NBTTagCompound.setString("EntityId", this.getEntityNameToSpawn());
+        if (skeletonType >= 0) {
+            par1NBTTagCompound.setByte("SkeletonType", (byte) skeletonType);
+        } else {
+            par1NBTTagCompound.removeTag("SkeletonType");
+        }
         par1NBTTagCompound.setBoolean("MobSet", mobSet);
         par1NBTTagCompound.setBoolean("Slothful", slothful);
         par1NBTTagCompound.setShort("Fuel", (short) this.fuel);
@@ -285,7 +317,20 @@ public class WrathSpawnerLogic {
 
     public Entity spawnMob(Entity par1Entity) {
         if (par1Entity instanceof EntityLivingBase && par1Entity.worldObj != null) {
-            ((EntityLiving) par1Entity).onSpawnWithEgg((IEntityLivingData) null);
+            if (skeletonType >= 0 && par1Entity instanceof EntitySkeleton) {
+                EntitySkeleton skeleton = (EntitySkeleton) par1Entity;
+                // Let vanilla initialize a fresh skeleton, then override its random Nether variant.
+                skeleton.setSkeletonType(0);
+                skeleton.onSpawnWithEgg((IEntityLivingData) null);
+                if (skeleton.getSkeletonType() != skeletonType) {
+                    skeleton.setSkeletonType(skeletonType);
+                    skeleton.setCurrentItemOrArmor(0, new ItemStack(skeletonType == 1 ? Items.stone_sword : Items.bow));
+                    skeleton.getEntityAttribute(SharedMonsterAttributes.attackDamage)
+                            .setBaseValue(skeletonType == 1 ? 4.0D : 2.0D);
+                }
+            } else {
+                ((EntityLiving) par1Entity).onSpawnWithEgg((IEntityLivingData) null);
+            }
             this.getSpawnerWorld().spawnEntityInWorld(par1Entity);
         }
 
@@ -309,6 +354,7 @@ public class WrathSpawnerLogic {
         if (this.renderEntity == null) {
             Entity entity = EntityList.createEntityByName(this.getEntityNameToSpawn(), (World) null);
             entity = this.spawnMob(entity);
+            applySkeletonType(entity);
             this.renderEntity = entity;
         }
 

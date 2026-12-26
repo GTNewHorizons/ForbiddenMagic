@@ -10,7 +10,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagString;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
@@ -21,6 +20,7 @@ import fox.spiteful.forbidden.Config;
 import fox.spiteful.forbidden.Forbidden;
 import fox.spiteful.forbidden.items.ForbiddenItems;
 import fox.spiteful.forbidden.tiles.TileEntityWrathCage;
+import fox.spiteful.forbidden.tiles.WrathSpawnerLogic;
 
 public class BlockWrathCage extends BlockContainer {
 
@@ -60,17 +60,15 @@ public class BlockWrathCage extends BlockContainer {
             if (string != null) {
                 if (!world.isRemote) {
                     TileEntityWrathCage spawner = (TileEntityWrathCage) world.getTileEntity(x, y, z);
-                    String mob = null;
-                    ItemStack crystal = null;
-                    if (spawner.getSpawnerLogic().isMobSet()) {
-                        mob = spawner.getSpawnerLogic().getEntityNameToSpawn();
-                        crystal = new ItemStack(ForbiddenItems.mobCrystal, 1);
-                        NBTTagString mobTag = new NBTTagString(mob);
-                        crystal.setTagInfo("mob", mobTag);
-                    }
-                    spawner.getSpawnerLogic().setMobID(string);
-                    spawner.getSpawnerLogic().mobIsSet(true);
+                    WrathSpawnerLogic logic = spawner.getSpawnerLogic();
+                    ItemStack crystal = logic.isMobSet() ? createCrystal(logic) : null;
+                    logic.setMobID(string);
+                    logic.setSkeletonType(nbttagcompound.hasKey("SkeletonType", 99)
+                            ? nbttagcompound.getInteger("SkeletonType")
+                            : -1);
+                    logic.mobIsSet(true);
                     spawner.checkAspect();
+                    spawner.markDirty();
                     world.markBlockForUpdate(x, y, z);
                     player.setCurrentItemOrArmor(0, crystal);
                 }
@@ -85,6 +83,17 @@ public class BlockWrathCage extends BlockContainer {
         return false;
     }
 
+    private ItemStack createCrystal(WrathSpawnerLogic logic) {
+        ItemStack crystal = new ItemStack(ForbiddenItems.mobCrystal);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("mob", logic.getEntityNameToSpawn());
+        if (logic.getSkeletonType() >= 0) {
+            tag.setByte("SkeletonType", (byte) logic.getSkeletonType());
+        }
+        crystal.setTagCompound(tag);
+        return crystal;
+    }
+
     @Override
     public void onBlockPreDestroy(World world, int x, int y, int z, int side) {
         TileEntityWrathCage spawner = (TileEntityWrathCage) world.getTileEntity(x, y, z);
@@ -94,10 +103,7 @@ public class BlockWrathCage extends BlockContainer {
             float f1 = world.rand.nextFloat() * 0.8F + 0.1F;
             float f2 = world.rand.nextFloat() * 0.8F + 0.1F;
 
-            ItemStack crystal = new ItemStack(ForbiddenItems.mobCrystal);
-            crystal.setTagCompound(new NBTTagCompound());
-            String mob = spawner.getSpawnerLogic().getEntityNameToSpawn();
-            crystal.stackTagCompound.setString("mob", mob);
+            ItemStack crystal = createCrystal(spawner.getSpawnerLogic());
 
             EntityItem entityitem = new EntityItem(
                     world,

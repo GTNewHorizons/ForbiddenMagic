@@ -86,7 +86,16 @@ public class ItemMobCrystal extends Item {
             ItemStack crystal = new ItemStack(item, 1, 0);
             crystal.setTagCompound(new NBTTagCompound());
             crystal.stackTagCompound.setString("mob", mob);
-            list.add(crystal);
+            if ("Skeleton".equals(mob)) {
+                // Skeleton variants share the same entity registry name.
+                crystal.stackTagCompound.setByte("SkeletonType", (byte) 0);
+                ItemStack witherCrystal = crystal.copy();
+                witherCrystal.stackTagCompound.setByte("SkeletonType", (byte) 1);
+                list.add(crystal);
+                list.add(witherCrystal);
+            } else {
+                list.add(crystal);
+            }
         }
     }
 
@@ -97,8 +106,13 @@ public class ItemMobCrystal extends Item {
             if (nbttagcompound.hasKey("mob")) {
                 String string = nbttagcompound.getString("mob");
 
-                if (string != null) return ("" + StatCollector.translateToLocal("item.MobCrystal.name")
-                        .replace("%s", StatCollector.translateToLocal("entity." + string + ".name"))).trim();
+                if (string != null) {
+                    String entityName = "Skeleton".equals(string) && nbttagcompound.getInteger("SkeletonType") == 1
+                            ? "forbidden.mob.WitherSkeleton"
+                            : "entity." + string + ".name";
+                    return StatCollector.translateToLocal("item.MobCrystal.name")
+                            .replace("%s", StatCollector.translateToLocal(entityName)).trim();
+                }
             }
         }
 
