@@ -43,6 +43,7 @@ item.FMResource.3.name=Tainted Blood Shard
 item.FMResource.4.name=Elementium Nugget
 item.MobCrystalEmpty.name=Blank Imprinting Crystal
 item.MobCrystal.name=%s Imprinted Crystal
+forbidden.mob.WitherSkeleton=Wither Skeleton
 item.DiabolistFork.name=Diabolist Fork
 item.DiabolistSpork.name=Spork of Doom
 item.GluttonyShard.name=Gluttony Shard
