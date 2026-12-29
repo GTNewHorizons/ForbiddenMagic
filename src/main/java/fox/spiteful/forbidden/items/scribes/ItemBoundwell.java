@@ -4,6 +4,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -19,6 +20,7 @@ import fox.spiteful.forbidden.Forbidden;
 import thaumcraft.api.IScribeTools;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.common.Thaumcraft;
+import thaumcraft.common.config.Config;
 import thaumcraft.common.items.ItemInkwell;
 import thaumcraft.common.lib.network.PacketHandler;
 import thaumcraft.common.lib.network.playerdata.PacketAspectPool;
@@ -52,7 +54,7 @@ public class ItemBoundwell extends ItemInkwell implements IScribeTools, IBindabl
     @Override
     public ItemStack onItemRightClick(ItemStack itemstack, World world, EntityPlayer player) {
         SoulNetworkHandler.checkAndSetItemOwner(itemstack, player);
-        if (itemstack.getItemDamage() >= 100) {
+        if (Config.researchDifficulty != -1 && itemstack.getItemDamage() >= 100) {
             player.swingItem();
             if (!world.isRemote) {
                 if (player.capabilities.isCreativeMode) itemstack.setItemDamage(0);
@@ -86,10 +88,30 @@ public class ItemBoundwell extends ItemInkwell implements IScribeTools, IBindabl
     @Override
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean z) {
         if (stack.hasTagCompound()) {
-            list.add("");
             list.add(
                     StatCollector.translateToLocal("tooltip.currentowner") + " "
                             + stack.stackTagCompound.getString("ownerName"));
+        }
+    }
+
+    @Override
+    public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean isSelected) {
+        if (Config.researchDifficulty == -1 && entity.ticksExisted % 200 == 0
+                && (entity instanceof EntityPlayerMP player)) {
+            Aspect aspect = Aspect.getPrimalAspects().get(world.rand.nextInt(6));
+            short amount = (short) (world.rand.nextInt(4) + 1);
+            Thaumcraft.proxy.playerKnowledge.addAspectPool(player.getCommandSenderName(), aspect, amount);
+            PacketHandler.INSTANCE
+                    .sendTo(
+                            new PacketAspectPool(
+                                    aspect.getTag(),
+                                    amount,
+                                    Thaumcraft.proxy.playerKnowledge
+                                            .getAspectPoolFor(player.getCommandSenderName(), aspect)),
+                            player);
+            ResearchManager.scheduleSave(player);
+            IBindable.checkAndSetItemOwner(stack, player);
+            SoulNetworkHandler.syphonAndDamageFromNetwork(stack, player, 100);
         }
     }
 
